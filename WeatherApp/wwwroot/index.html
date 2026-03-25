@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Moscow Weather</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body { padding-top: 20px; }
+        .hourly-scroll { overflow-x: auto; white-space: nowrap; padding: 10px; border: 1px solid #ddd; }
+        .hour-box { display: inline-block; width: 100px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Погода в Москве</h1>
+        <div id="weather-content" style="display:none;">
+            <div class="panel panel-default">
+                <div class="panel-heading">В настоящий момент</div>
+                <div class="panel-body">
+                    <h2 id="current-temp"></h2>
+                    <p id="current-condition"></p>
+                </div>
+            </div>
+            
+            <h3>Каждый час</h3>
+            <div class="hourly-scroll" id="hourly-forecast"></div>
+
+            <h3>На 3 дня</h3>
+            <div class="row" id="daily-forecast"></div>
+        </div>
+        
+        <div id="loading" class="text-center"><h3>Загрузка...</h3></div>
+        <div id="error" class="alert alert-danger" style="display:none; margin-top: 20px;">
+            <p>Ошибка загрузки погоды.</p>
+            <button id="retry-btn" class="btn btn-primary">Попробовать снова</button>
+        </div>
+    </div>
+    <script>
+        function loadWeather() {
+            $('#loading').show();
+            $('#error').hide();
+            $('#weather-content').hide();
+            
+            $.ajax({
+                url: '/api/weather/moscow',
+                timeout: 5000,
+                success: function(data) {
+                    $('#loading').hide();
+                    
+                    if (!data || !data.current) {
+                        $('#error').show();
+                        return;
+                    }
+
+                    try {
+                        $('#current-temp').text(data.current.temp_c + '°C');
+                        $('#current-condition').text(data.current.condition.text);
+
+                        const hourly = $('#hourly-forecast').empty();
+                        if (data.hourly && data.hourly.length > 0) {
+                            data.hourly.forEach(h => {
+                                hourly.append('<div class="hour-box"><div>' + h.time.split(' ')[1] + '</div><strong>' + h.temp_c + '°C</strong></div>');
+                            });
+                        }
+
+                        const daily = $('#daily-forecast').empty();
+                        if (data.daily && data.daily.length > 0) {
+                            data.daily.forEach(d => {
+                                daily.append('<div class="col-md-4"><div class="panel panel-info"><div class="panel-heading">' + d.date + '</div><div class="panel-body">' + d.day.maxtemp_c + '°C / ' + d.day.mintemp_c + '°C</div></div></div>');
+                            });
+                        }
+
+                        $('#weather-content').show();
+                    } catch (e) {
+                        $('#error').show();
+                    }
+                },
+                error: function() {
+                    $('#loading').hide();
+                    $('#error').show();
+                }
+            });
+        }
+        $('#retry-btn').click(loadWeather);
+        $(document).ready(loadWeather);
+    </script>
+</body>
+</html>
